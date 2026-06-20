@@ -1,0 +1,37 @@
+services:
+  mysql:
+    image: mysql:5.7
+    command: --explicit_defaults_for_timestamp=0 --sql-mode=NO_ENGINE_SUBSTITUTION
+    environment:
+      MYSQL_ROOT_PASSWORD: rootdev
+      MYSQL_DATABASE: cytube3
+      MYSQL_USER: cytube3
+      MYSQL_PASSWORD: cytube3dev
+    volumes:
+      - cytube-mysql:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-prootdev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  cytube:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+      - "1337:1337"
+    volumes:
+      - ./docker/config.yaml:/app/config.yaml:ro
+    restart: unless-stopped
+
+volumes:
+  cytube-mysql:
